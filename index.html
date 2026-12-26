@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Démosphère | Carte Constituante</title>
+
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: #183153;
+      background: #f4f6f8;
+    }
+
+    header {
+      background: #ffffff;
+      padding: 18px 25px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      border-bottom: 4px solid #e5b100;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 25px;
+      color: #003b79;
+    }
+
+    nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    nav button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 5px;
+      background: #003b79;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    nav button:hover {
+      background: #005baa;
+    }
+
+    .container {
+      display: flex;
+      height: calc(100vh - 85px);
+      min-height: 450px;
+    }
+
+    aside {
+      width: 330px;
+      flex-shrink: 0;
+      background: white;
+      padding: 20px;
+      overflow-y: auto;
+      border-right: 1px solid #ddd;
+    }
+
+    aside h2 {
+      font-size: 20px;
+      color: #003b79;
+    }
+
+    aside h3 {
+      margin-top: 25px;
+      color: #003b79;
+      font-size: 16px;
+    }
+
+    .search {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    .activity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 5px;
+      border-bottom: 1px solid #eee;
+      cursor: pointer;
+    }
+
+    .activity span {
+      font-size: 21px;
+      width: 30px;
+      text-align: center;
+    }
+
+    .activity label {
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .activity input {
+      width: 17px;
+      height: 17px;
+    }
+
+    #map {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+    }
+
+    .notice {
+      padding: 12px;
+      background: #fff8d8;
+      border-radius: 5px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-top: 25px;
+    }
+
+    @media (max-width: 700px) {
+      header {
+        flex-direction: column;
+      }
+
+      .container {
+        flex-direction: column;
+        height: auto;
+      }
+
+      aside {
+        width: 100%;
+        max-height: 350px;
+      }
+
+      #map {
+        height: 450px;
+        flex: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>Démosphère | Carte Constituante</h1>
+
+  <nav>
+    <button type="button" onclick="information()">
+      La carte
+    </button>
+    <button type="button" onclick="information()">
+      S'inscrire
+    </button>
+    <button type="button" onclick="information()">
+      Se connecter
+    </button>
+  </nav>
+</header>
+
+<div class="container">
+
+  <aside>
+    <h2>Rechercher des participants</h2>
+
+    <input
+      class="search"
+      type="search"
+      placeholder="Commune ou code postal"
+      aria-label="Rechercher une commune ou un code postal"
+    >
+
+    <h3>JE SUIS PRÊT À</h3>
+
+    <div class="activity">
+      <span>✊</span>
+      <label for="action">Participer à une action</label>
+      <input type="checkbox" id="action">
+    </div>
+
+    <div class="activity">
+      <span>🤝</span>
+      <label for="rencontre">Rencontrer des citoyens</label>
+      <input type="checkbox" id="rencontre">
+    </div>
+
+    <div class="activity">
+      <span>👥</span>
+      <label for="groupe">Développer un groupe</label>
+      <input type="checkbox" id="groupe">
+    </div>
+
+    <div class="activity">
+      <span>🏠</span>
+      <label for="lieu">Proposer un lieu de réunion</label>
+      <input type="checkbox" id="lieu">
+    </div>
+
+    <div class="activity">
+      <span>🛠️</span>
+      <label for="savoir">Partager mes savoir-faire</label>
+      <input type="checkbox" id="savoir">
+    </div>
+
+    <h3>ATELIERS CONSTITUANTS</h3>
+
+    <div class="activity">
+      <span>🙋</span>
+      <label for="volontaire">Être volontaire pour un atelier</label>
+      <input type="checkbox" id="volontaire">
+    </div>
+
+    <div class="activity">
+      <span>🏛️</span>
+      <label for="atelier-local">Organiser un atelier local</label>
+      <input type="checkbox" id="atelier-local">
+    </div>
+
+    <div class="activity">
+      <span>💻</span>
+      <label for="atelier-ligne">Participer à un atelier en ligne</label>
+      <input type="checkbox" id="atelier-ligne">
+    </div>
+
+    <div class="notice">
+      Cette carte est en cours de construction.
+      Les inscriptions et les filtres seront activés
+      progressivement.
+    </div>
+  </aside>
+
+  <div id="map" aria-label="Carte interactive de Belgique"></div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  const map = L.map("map").setView([50.6, 4.65], 8);
+
+  L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }
+  ).addTo(map);
+
+  function information() {
+    alert("Cette fonctionnalité sera ajoutée prochainement.");
+  }
+</script>
+
+</body>
+</html>
