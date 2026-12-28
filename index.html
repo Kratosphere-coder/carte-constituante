@@ -275,6 +275,10 @@
       cursor: pointer;
     }
 
+    .participant-link:hover {
+      background: #e7f0f9;
+    }
+
     .participant-type,
     .profile-type,
     .profile-location {
@@ -328,7 +332,6 @@
 
       .page {
         display: block;
-        width: 100%;
         height: auto;
         min-height: 0;
       }
@@ -342,7 +345,6 @@
       }
 
       #map {
-        display: block;
         width: 100%;
         height: 55vh;
         min-height: 350px;
@@ -366,7 +368,9 @@
     <aside>
       <h2>Rechercher des participants</h2>
 
-      <p id="approvedCount">Participants approuvés : …</p>
+      <p id="approvedCount" aria-live="polite">
+        Participants approuvés : …
+      </p>
 
       <input
         class="search"
@@ -412,17 +416,46 @@
 
         <div class="field">
           <label for="email">Adresse e-mail *</label>
-          <input id="email" required type="email">
+          <input id="email" required type="email" autocomplete="email">
         </div>
 
         <div class="field">
           <label for="password">Mot de passe *</label>
-          <input id="password" required minlength="8" type="password">
+          <input
+            id="password"
+            required
+            minlength="8"
+            type="password"
+            autocomplete="new-password"
+          >
         </div>
 
         <div class="field">
+          <label for="confirmPassword">Confirmer le mot de passe *</label>
+          <input
+            id="confirmPassword"
+            required
+            minlength="8"
+            type="password"
+            autocomplete="new-password"
+          >
+        </div>
+
+        <label class="checkbox">
+          <input id="showPasswords" type="checkbox">
+          Afficher les mots de passe
+        </label>
+
+        <div class="field">
           <label for="postalCode">Code postal *</label>
-          <input id="postalCode" required type="text" inputmode="numeric" maxlength="4">
+          <input
+            id="postalCode"
+            required
+            type="text"
+            inputmode="numeric"
+            maxlength="4"
+            placeholder="Ex. 6150"
+          >
         </div>
 
         <div class="field">
@@ -456,7 +489,7 @@
           <button class="button secondary" data-close="registerModal" type="button">Annuler</button>
         </div>
 
-        <p class="message" id="registerMessage"></p>
+        <p class="message" id="registerMessage" aria-live="polite"></p>
       </form>
     </div>
   </section>
@@ -470,19 +503,24 @@
       <form id="loginForm">
         <div class="field">
           <label for="loginEmail">Adresse e-mail *</label>
-          <input id="loginEmail" required type="email">
+          <input id="loginEmail" required type="email" autocomplete="email">
         </div>
 
         <div class="field">
           <label for="loginPassword">Mot de passe *</label>
-          <input id="loginPassword" required type="password">
+          <input
+            id="loginPassword"
+            required
+            type="password"
+            autocomplete="current-password"
+          >
         </div>
 
         <div class="actions">
           <button class="button" type="submit">Se connecter</button>
         </div>
 
-        <p class="message" id="loginMessage"></p>
+        <p class="message" id="loginMessage" aria-live="polite"></p>
       </form>
     </div>
   </section>
@@ -524,7 +562,7 @@
           </button>
         </div>
 
-        <p class="message" id="contactMessageStatus"></p>
+        <p class="message" id="contactMessageStatus" aria-live="polite"></p>
       </form>
     </div>
   </section>
@@ -533,8 +571,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
-     const SUPABASE_URL = "https://lkaxycyswzkmqxqwkfpc.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
+    const SUPABASE_URL = "https://lkaxycyswzkmqxqwkfpc.supabase.co";
+
+    const SUPABASE_ANON_KEY =
+      "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
 
     const REDIRECT_URL =
       "https://kratosphere-coder.github.io/carte-constituante/";
@@ -566,6 +606,10 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
     const registerForm = document.getElementById("registerForm");
     const loginForm = document.getElementById("loginForm");
     const contactForm = document.getElementById("contactForm");
+
+    const passwordInput = document.getElementById("password");
+    const confirmPasswordInput = document.getElementById("confirmPassword");
+    const showPasswordsCheckbox = document.getElementById("showPasswords");
 
     const registerMessage = document.getElementById("registerMessage");
     const loginMessage = document.getElementById("loginMessage");
@@ -628,6 +672,15 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
         `<option value="">${escapeHtml(text)}</option>`;
     }
 
+    showPasswordsCheckbox.addEventListener("change", () => {
+      const inputType = showPasswordsCheckbox.checked
+        ? "text"
+        : "password";
+
+      passwordInput.type = inputType;
+      confirmPasswordInput.type = inputType;
+    });
+
     async function findCommunesByPostalCode() {
       const postalCode = postalCodeInput.value.trim();
 
@@ -673,7 +726,13 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
     }
 
     async function loadCurrentUser() {
-      const { data } = await supabaseClient.auth.getUser();
+      const { data, error } = await supabaseClient.auth.getUser();
+
+      if (error) {
+        currentUser = null;
+        currentUserProfile = null;
+        return;
+      }
 
       currentUser = data.user || null;
       currentUserProfile = null;
@@ -892,6 +951,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
         <div class="profile-location">${escapeHtml(location)}</div>
 
         <h3>Disponibilités</h3>
+
         ${activitiesHtml}
 
         ${
@@ -924,7 +984,6 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
             `Écrire à ${profile.display_name}`;
 
           contactMessageInput.value = "";
-
           showMessage(contactMessageStatus, "", "");
 
           openModal("contactModal");
@@ -1002,6 +1061,17 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
     registerForm.addEventListener("submit", async (event) => {
       event.preventDefault();
 
+      if (passwordInput.value !== confirmPasswordInput.value) {
+        showMessage(
+          registerMessage,
+          "Les deux mots de passe ne correspondent pas.",
+          "var(--danger)"
+        );
+
+        confirmPasswordInput.focus();
+        return;
+      }
+
       const communeId = communeSelect.value;
 
       if (!communeId) {
@@ -1021,11 +1091,9 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
 
       const { error } = await supabaseClient.auth.signUp({
         email: document.getElementById("email").value.trim(),
-        password: document.getElementById("password").value,
-
+        password: passwordInput.value,
         options: {
           emailRedirectTo: REDIRECT_URL,
-
           data: {
             display_name: document.getElementById("displayName").value.trim(),
             is_collective: checked("isCollective"),
@@ -1044,12 +1112,19 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       });
 
       if (error) {
-        showMessage(registerMessage, error.message, "var(--danger)");
+        showMessage(
+          registerMessage,
+          error.message,
+          "var(--danger)"
+        );
         return;
       }
 
       registerForm.reset();
       resetCommuneSelect("Saisis d'abord un code postal");
+
+      passwordInput.type = "password";
+      confirmPasswordInput.type = "password";
 
       showMessage(
         registerMessage,
