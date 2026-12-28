@@ -77,6 +77,11 @@
       background: #667085;
     }
 
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+
     .page {
       display: flex;
       height: calc(100vh - 78px);
@@ -249,6 +254,59 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
       color: white;
       font-weight: bold;
+    }
+
+    .participant-link {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      padding: 7px 9px;
+      border: 1px solid #d4dce5;
+      border-radius: 4px;
+      background: #f4f8fc;
+      color: var(--blue);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .participant-link:hover {
+      background: #e7f0f9;
+    }
+
+    .participant-type {
+      display: block;
+      margin-top: 2px;
+      color: #52667d;
+      font-size: 12px;
+    }
+
+    .profile-location {
+      margin: 5px 0 20px;
+      color: #52667d;
+      font-weight: bold;
+    }
+
+    .profile-activity {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 10px 0;
+      line-height: 1.4;
+    }
+
+    .profile-emoji {
+      width: 28px;
+      flex-shrink: 0;
+      font-size: 20px;
+    }
+
+    .contact-note {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 5px;
+      background: #fff8d8;
+      font-size: 14px;
+      line-height: 1.5;
     }
 
     @media (max-width: 750px) {
@@ -441,12 +499,17 @@
       <form id="loginForm">
         <div class="field">
           <label for="loginEmail">Adresse e-mail *</label>
-          <input id="loginEmail" required type="email">
+          <input id="loginEmail" required type="email" autocomplete="email">
         </div>
 
         <div class="field">
           <label for="loginPassword">Mot de passe *</label>
-          <input id="loginPassword" required type="password">
+          <input
+            id="loginPassword"
+            required
+            type="password"
+            autocomplete="current-password"
+          >
         </div>
 
         <div class="actions">
@@ -455,6 +518,13 @@
 
         <p class="message" id="loginMessage"></p>
       </form>
+    </div>
+  </section>
+
+  <section id="profileModal" class="modal hidden">
+    <div class="modal-box">
+      <button class="close" data-close="profileModal" type="button">×</button>
+      <div id="profileContent"></div>
     </div>
   </section>
 
@@ -483,33 +553,41 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
 
     const markerLayer = L.layerGroup().addTo(map);
 
-    const registerModal = document.getElementById("registerModal");
-    const loginModal = document.getElementById("loginModal");
-
-    const registerForm = document.getElementById("registerForm");
-    const loginForm = document.getElementById("loginForm");
-
     const postalCodeInput = document.getElementById("postalCode");
     const communeSelect = document.getElementById("communeSelect");
-
+    const registerForm = document.getElementById("registerForm");
+    const loginForm = document.getElementById("loginForm");
     const registerMessage = document.getElementById("registerMessage");
     const loginMessage = document.getElementById("loginMessage");
     const searchInput = document.getElementById("searchInput");
 
     let profiles = [];
     let communesById = new Map();
+    let currentUser = null;
+    let currentUserProfile = null;
+
+    const activities = [
+      { key: "action", emoji: "✊", text: "Participer à une action" },
+      { key: "rencontre", emoji: "🤝", text: "Rencontrer des citoyens" },
+      { key: "groupe", emoji: "👥", text: "Développer un groupe" },
+      { key: "lieu", emoji: "🏠", text: "Proposer un lieu de réunion" },
+      { key: "savoir", emoji: "🛠️", text: "Partager mes savoir-faire" },
+      { key: "volontaire", emoji: "🙋", text: "Être volontaire pour un atelier" },
+      { key: "atelier_local", emoji: "🏛️", text: "Organiser un atelier local" },
+      { key: "atelier_ligne", emoji: "💻", text: "Participer à un atelier en ligne" }
+    ];
 
     function message(element, text, color) {
       element.textContent = text;
       element.style.color = color;
     }
 
-    function closeModal(id) {
-      document.getElementById(id).classList.add("hidden");
-    }
-
     function openModal(id) {
       document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
     }
 
     function checked(id) {
@@ -517,16 +595,18 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
     }
 
     function escapeHtml(value) {
-      return String(value || "")
+      return String(value ?? "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
     }
 
     function resetCommuneSelect(text) {
       communeSelect.disabled = true;
-      communeSelect.innerHTML = `<option value="">${text}</option>`;
+      communeSelect.innerHTML =
+        `<option value="">${escapeHtml(text)}</option>`;
     }
 
     async function findCommunesByPostalCode() {
@@ -538,7 +618,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       }
 
       communeSelect.disabled = true;
-      communeSelect.innerHTML = `<option value="">Recherche des communes...</option>`;
+      communeSelect.innerHTML =
+        `<option value="">Recherche des communes…</option>`;
 
       const { data, error } = await supabaseClient
         .from("communes")
@@ -547,7 +628,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
         .order("name", { ascending: true });
 
       if (error) {
-        console.error("Erreur communes :", error);
+        console.error("Erreur de recherche des communes :", error);
         resetCommuneSelect("Impossible de charger les communes");
         return;
       }
@@ -558,11 +639,10 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       }
 
       communeSelect.disabled = false;
-
       communeSelect.innerHTML = `
         <option value="">Choisis ta commune</option>
         ${data.map((commune) => `
-          <option value="${commune.id}">
+          <option value="${escapeHtml(commune.id)}">
             ${escapeHtml(commune.name)}
           </option>
         `).join("")}
@@ -571,6 +651,35 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       if (data.length === 1) {
         communeSelect.value = String(data[0].id);
       }
+    }
+
+    async function loadCurrentUser() {
+      const { data, error } = await supabaseClient.auth.getUser();
+
+      if (error) {
+        console.error("Erreur de vérification de session :", error);
+        return;
+      }
+
+      currentUser = data.user || null;
+      currentUserProfile = null;
+
+      if (!currentUser) {
+        return;
+      }
+
+      const { data: profile, error: profileError } = await supabaseClient
+        .from("profiles")
+        .select("id, status")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+      if (profileError) {
+        console.error("Erreur de chargement de mon profil :", profileError);
+        return;
+      }
+
+      currentUserProfile = profile;
     }
 
     async function loadProfiles() {
@@ -588,18 +697,21 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
           savoir,
           volontaire,
           atelier_local,
-          atelier_ligne
+          atelier_ligne,
+          allow_contact
         `)
         .eq("status", "approved");
 
       if (error) {
-        console.error("Erreur profils :", error);
+        console.error("Erreur de chargement des profils :", error);
         return;
       }
 
       profiles = data || [];
 
-      const communeIds = [...new Set(profiles.map((profile) => profile.commune_id))];
+      const communeIds = [
+        ...new Set(profiles.map((profile) => profile.commune_id))
+      ];
 
       if (communeIds.length === 0) {
         renderMarkers();
@@ -612,28 +724,31 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
         .in("id", communeIds);
 
       if (communesError) {
-        console.error("Erreur coordonnées communes :", communesError);
+        console.error("Erreur de chargement des coordonnées :", communesError);
         return;
       }
 
       communesById = new Map(
-        (communes || []).map((commune) => [String(commune.id), commune])
+        (communes || []).map((commune) => [
+          String(commune.id),
+          commune
+        ])
       );
 
       renderMarkers();
     }
 
     function selectedFilters() {
-      return Array.from(document.querySelectorAll("[data-filter]:checked"))
-        .map((item) => item.dataset.filter);
+      return Array.from(
+        document.querySelectorAll("[data-filter]:checked")
+      ).map((item) => item.dataset.filter);
     }
 
     function renderMarkers() {
       markerLayer.clearLayers();
 
       const filters = selectedFilters();
-      const query = searchInput.value.trim().toLowerCase();
-
+      const query = searchInput.value.trim().toLocaleLowerCase("fr-BE");
       const groups = new Map();
 
       profiles.forEach((profile) => {
@@ -643,33 +758,58 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
           return;
         }
 
-        const validForFilters = filters.every((filter) => profile[filter] === true);
+        const matchesFilters = filters.every(
+          (filter) => profile[filter] === true
+        );
 
-        const validForSearch =
-          commune.name.toLowerCase().includes(query) ||
+        const matchesSearch =
+          commune.name.toLocaleLowerCase("fr-BE").includes(query) ||
           String(commune.postal_code).includes(query);
 
-        if (!validForFilters || !validForSearch) {
+        if (!matchesFilters || !matchesSearch) {
           return;
         }
 
-        if (!groups.has(commune.id)) {
-          groups.set(commune.id, {
+        if (!groups.has(String(commune.id))) {
+          groups.set(String(commune.id), {
             commune,
             profiles: []
           });
         }
 
-        groups.get(commune.id).profiles.push(profile);
+        groups.get(String(commune.id)).profiles.push(profile);
       });
 
       groups.forEach(({ commune, profiles: participants }) => {
-        const names = participants
-          .map((profile) => `<li>${escapeHtml(profile.display_name)}</li>`)
-          .join("");
+        const participantButtons = participants.map((profile) => {
+          const type = profile.is_collective
+            ? "Collectif citoyen"
+            : "Citoyen·ne";
+
+          return `
+            <button
+              type="button"
+              class="participant-link"
+              data-profile-id="${escapeHtml(profile.id)}"
+            >
+              ${escapeHtml(profile.display_name)}
+              <span class="participant-type">${type}</span>
+            </button>
+          `;
+        }).join("");
+
+        const popupHtml = `
+          <strong>${escapeHtml(commune.name)}</strong><br>
+          Code postal : ${escapeHtml(commune.postal_code)}<br><br>
+          <strong>
+            ${participants.length}
+            participant${participants.length === 1 ? "" : "s"}
+          </strong>
+          <div>${participantButtons}</div>
+        `;
 
         const marker = L.marker(
-          [commune.latitude, commune.longitude],
+          [Number(commune.latitude), Number(commune.longitude)],
           {
             icon: L.divIcon({
               className: "",
@@ -680,16 +820,96 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
           }
         );
 
-        marker.bindPopup(`
-          <strong>${escapeHtml(commune.name)}</strong><br>
-          ${escapeHtml(commune.postal_code)}<br><br>
-          <strong>${participants.length} participant(s)</strong>
-          <ul>${names}</ul>
-        `);
-
+        marker.bindPopup(popupHtml);
         marker.addTo(markerLayer);
       });
     }
+
+    function showProfile(profile) {
+      const commune = communesById.get(String(profile.commune_id));
+      const location = commune
+        ? `${commune.name} — ${commune.postal_code}`
+        : "Localisation indisponible";
+
+      const type = profile.is_collective
+        ? "Collectif citoyen"
+        : "Citoyen·ne";
+
+      const selectedActivities = activities.filter(
+        (activity) => profile[activity.key] === true
+      );
+
+      const activitiesHtml = selectedActivities.length
+        ? selectedActivities.map((activity) => `
+            <div class="profile-activity">
+              <span class="profile-emoji">${activity.emoji}</span>
+              <span>${escapeHtml(activity.text)}</span>
+            </div>
+          `).join("")
+        : "<p>Aucune disponibilité renseignée.</p>";
+
+      let contactText = "";
+      let contactDisabled = true;
+
+      if (currentUser && currentUser.id === profile.id) {
+        contactText = "Ceci est votre fiche";
+      } else if (!currentUser) {
+        contactText = "Connectez-vous pour contacter cette personne";
+      } else if (!currentUserProfile || currentUserProfile.status !== "approved") {
+        contactText = "Votre inscription doit être validée pour contacter cette personne";
+      } else if (profile.allow_contact === false) {
+        contactText = "Cette personne n'accepte pas les demandes de contact actuellement";
+      } else {
+        contactText = "Le chat privé sera disponible dans une prochaine étape";
+      }
+
+      const showContactButton =
+        !currentUser || currentUser.id !== profile.id;
+
+      document.getElementById("profileContent").innerHTML = `
+        <h2>${escapeHtml(profile.display_name)}</h2>
+        <div class="profile-type">${type}</div>
+        <div class="profile-location">${escapeHtml(location)}</div>
+
+        <h3>Disponibilités</h3>
+        ${activitiesHtml}
+
+        ${
+          showContactButton
+            ? `
+              <div class="actions">
+                <button
+                  class="button"
+                  type="button"
+                  disabled="${contactDisabled}"
+                >
+                  Contactez-moi
+                </button>
+              </div>
+              <p class="contact-note">${escapeHtml(contactText)}</p>
+            `
+            : `<p class="contact-note">${escapeHtml(contactText)}</p>`
+        }
+      `;
+
+      openModal("profileModal");
+    }
+
+    document.addEventListener("click", (event) => {
+      const profileButton = event.target.closest("[data-profile-id]");
+
+      if (!profileButton) {
+        return;
+      }
+
+      const profile = profiles.find(
+        (item) => String(item.id) === profileButton.dataset.profileId
+      );
+
+      if (profile) {
+        showProfile(profile);
+      }
+    });
 
     document.getElementById("registerButton").addEventListener("click", () => {
       message(registerMessage, "", "");
@@ -703,8 +923,11 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
 
     document.getElementById("mapButton").addEventListener("click", () => {
       document.getElementById("map").scrollIntoView({
-        behavior: "smooth"
+        behavior: "smooth",
+        block: "start"
       });
+
+      setTimeout(() => map.invalidateSize(), 250);
     });
 
     document.querySelectorAll("[data-close]").forEach((button) => {
@@ -713,8 +936,15 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       });
     });
 
-    postalCodeInput.addEventListener("input", findCommunesByPostalCode);
+    [registerModal, loginModal, profileModal].forEach((modal) => {
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) {
+          modal.classList.add("hidden");
+        }
+      });
+    });
 
+    postalCodeInput.addEventListener("input", findCommunesByPostalCode);
     searchInput.addEventListener("input", renderMarkers);
 
     document.querySelectorAll("[data-filter]").forEach((filter) => {
@@ -729,7 +959,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       if (!communeId) {
         message(
           registerMessage,
-          "Veuillez sélectionner une commune dans la liste.",
+          "Veuillez choisir une commune dans la liste.",
           "var(--danger)"
         );
         return;
@@ -737,7 +967,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
 
       message(
         registerMessage,
-        "Envoi de votre inscription...",
+        "Envoi de votre inscription…",
         "var(--blue)"
       );
 
@@ -783,6 +1013,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
     loginForm.addEventListener("submit", async (event) => {
       event.preventDefault();
 
+      message(loginMessage, "Connexion en cours…", "var(--blue)");
+
       const { error } = await supabaseClient.auth.signInWithPassword({
         email: document.getElementById("loginEmail").value.trim(),
         password: document.getElementById("loginPassword").value
@@ -793,14 +1025,24 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
         return;
       }
 
+      await loadCurrentUser();
       message(loginMessage, "Connexion réussie.", "var(--success)");
     });
 
-    loadProfiles();
+    supabaseClient.auth.onAuthStateChange(async () => {
+      await loadCurrentUser();
+    });
 
-    setTimeout(() => {
-      map.invalidateSize();
-    }, 300);
+    async function initialize() {
+      await loadCurrentUser();
+      await loadProfiles();
+
+      setTimeout(() => {
+        map.invalidateSize();
+      }, 300);
+    }
+
+    initialize();
   </script>
 </body>
 </html>
