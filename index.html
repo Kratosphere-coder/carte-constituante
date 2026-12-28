@@ -333,6 +333,14 @@
         height: 500px;
       }
     }
+   #approvedCount {
+  margin: 0 0 15px;
+  padding: 10px;
+  border-radius: 5px;
+  background: #eaf1f8;
+  color: var(--blue);
+  font-weight: bold;
+}
   </style>
 </head>
 
@@ -350,6 +358,9 @@
   <main class="page">
     <aside>
       <h2>Rechercher des participants</h2>
+      <p id="approvedCount" aria-live="polite">
+  Participants approuvés : …
+</p>
 
       <input
         class="search"
