@@ -55,7 +55,10 @@
       flex-wrap: wrap;
     }
 
-    button {
+    button,
+    input,
+    select,
+    textarea {
       font: inherit;
     }
 
@@ -121,12 +124,20 @@
       font-weight: bold;
     }
 
-    .search {
+    .search,
+    .field input,
+    .field select,
+    .field textarea {
       width: 100%;
       padding: 11px;
       border: 1px solid #b6c2cf;
       border-radius: 5px;
       font-size: 15px;
+    }
+
+    .field textarea {
+      min-height: 150px;
+      resize: vertical;
     }
 
     .filter,
@@ -215,15 +226,6 @@
       font-weight: bold;
     }
 
-    .field input,
-    .field select {
-      width: 100%;
-      padding: 11px;
-      border: 1px solid #b6c2cf;
-      border-radius: 5px;
-      font-size: 15px;
-    }
-
     .field select:disabled {
       color: #7d8ba0;
       background: #eef2f6;
@@ -242,8 +244,8 @@
     .message {
       min-height: 22px;
       margin-top: 16px;
-      line-height: 1.5;
       font-size: 14px;
+      line-height: 1.5;
     }
 
     .marker-count {
@@ -273,20 +275,16 @@
       cursor: pointer;
     }
 
-    .participant-link:hover {
-      background: #e7f0f9;
+    .participant-type,
+    .profile-type,
+    .profile-location {
+      color: #52667d;
     }
 
     .participant-type {
       display: block;
       margin-top: 2px;
-      color: #52667d;
       font-size: 12px;
-    }
-
-    .profile-type,
-    .profile-location {
-      color: #52667d;
     }
 
     .profile-location {
@@ -338,7 +336,6 @@
       aside {
         width: 100%;
         height: auto;
-        max-height: none;
         overflow: visible;
         border-right: 0;
         border-bottom: 1px solid var(--border);
@@ -369,9 +366,7 @@
     <aside>
       <h2>Rechercher des participants</h2>
 
-      <p id="approvedCount" aria-live="polite">
-        Participants approuvés : …
-      </p>
+      <p id="approvedCount">Participants approuvés : …</p>
 
       <input
         class="search"
@@ -382,55 +377,17 @@
 
       <h3>JE SUIS PRÊT·E À</h3>
 
-      <label class="filter">
-        <span>✊</span>
-        <input type="checkbox" data-filter="action">
-        Participer à une action
-      </label>
-
-      <label class="filter">
-        <span>🤝</span>
-        <input type="checkbox" data-filter="rencontre">
-        Rencontrer des citoyens
-      </label>
-
-      <label class="filter">
-        <span>👥</span>
-        <input type="checkbox" data-filter="groupe">
-        Développer un groupe
-      </label>
-
-      <label class="filter">
-        <span>🏠</span>
-        <input type="checkbox" data-filter="lieu">
-        Proposer un lieu de réunion
-      </label>
-
-      <label class="filter">
-        <span>🛠️</span>
-        <input type="checkbox" data-filter="savoir">
-        Partager mes savoir-faire
-      </label>
+      <label class="filter"><span>✊</span><input type="checkbox" data-filter="action">Participer à une action</label>
+      <label class="filter"><span>🤝</span><input type="checkbox" data-filter="rencontre">Rencontrer des citoyens</label>
+      <label class="filter"><span>👥</span><input type="checkbox" data-filter="groupe">Développer un groupe</label>
+      <label class="filter"><span>🏠</span><input type="checkbox" data-filter="lieu">Proposer un lieu de réunion</label>
+      <label class="filter"><span>🛠️</span><input type="checkbox" data-filter="savoir">Partager mes savoir-faire</label>
 
       <h3>ATELIERS CONSTITUANTS</h3>
 
-      <label class="filter">
-        <span>🙋</span>
-        <input type="checkbox" data-filter="volontaire">
-        Être volontaire pour un atelier
-      </label>
-
-      <label class="filter">
-        <span>🏛️</span>
-        <input type="checkbox" data-filter="atelier_local">
-        Organiser un atelier local
-      </label>
-
-      <label class="filter">
-        <span>💻</span>
-        <input type="checkbox" data-filter="atelier_ligne">
-        Participer à un atelier en ligne
-      </label>
+      <label class="filter"><span>🙋</span><input type="checkbox" data-filter="volontaire">Être volontaire pour un atelier</label>
+      <label class="filter"><span>🏛️</span><input type="checkbox" data-filter="atelier_local">Organiser un atelier local</label>
+      <label class="filter"><span>💻</span><input type="checkbox" data-filter="atelier_ligne">Participer à un atelier en ligne</label>
     </aside>
 
     <div id="map"></div>
@@ -439,6 +396,7 @@
   <section id="registerModal" class="modal hidden">
     <div class="modal-box">
       <button class="close" data-close="registerModal" type="button">×</button>
+
       <h2>Créer ma fiche</h2>
 
       <form id="registerForm">
@@ -454,30 +412,17 @@
 
         <div class="field">
           <label for="email">Adresse e-mail *</label>
-          <input id="email" required type="email" autocomplete="email">
+          <input id="email" required type="email">
         </div>
 
         <div class="field">
           <label for="password">Mot de passe *</label>
-          <input
-            id="password"
-            required
-            minlength="8"
-            type="password"
-            autocomplete="new-password"
-          >
+          <input id="password" required minlength="8" type="password">
         </div>
 
         <div class="field">
           <label for="postalCode">Code postal *</label>
-          <input
-            id="postalCode"
-            required
-            type="text"
-            inputmode="numeric"
-            maxlength="4"
-            placeholder="Ex. 6150"
-          >
+          <input id="postalCode" required type="text" inputmode="numeric" maxlength="4">
         </div>
 
         <div class="field">
@@ -489,62 +434,26 @@
 
         <h3>JE SUIS PRÊT·E À</h3>
 
-        <label class="checkbox">
-          <input id="action" type="checkbox">
-          Participer à une action
-        </label>
-
-        <label class="checkbox">
-          <input id="rencontre" type="checkbox">
-          Rencontrer des citoyens
-        </label>
-
-        <label class="checkbox">
-          <input id="groupe" type="checkbox">
-          Développer un groupe
-        </label>
-
-        <label class="checkbox">
-          <input id="lieu" type="checkbox">
-          Proposer un lieu de réunion
-        </label>
-
-        <label class="checkbox">
-          <input id="savoir" type="checkbox">
-          Partager mes savoir-faire
-        </label>
+        <label class="checkbox"><input id="action" type="checkbox">Participer à une action</label>
+        <label class="checkbox"><input id="rencontre" type="checkbox">Rencontrer des citoyens</label>
+        <label class="checkbox"><input id="groupe" type="checkbox">Développer un groupe</label>
+        <label class="checkbox"><input id="lieu" type="checkbox">Proposer un lieu de réunion</label>
+        <label class="checkbox"><input id="savoir" type="checkbox">Partager mes savoir-faire</label>
 
         <h3>ATELIERS CONSTITUANTS</h3>
 
-        <label class="checkbox">
-          <input id="volontaire" type="checkbox">
-          Être volontaire pour un atelier
-        </label>
-
-        <label class="checkbox">
-          <input id="atelierLocal" type="checkbox">
-          Organiser un atelier local
-        </label>
-
-        <label class="checkbox">
-          <input id="atelierLigne" type="checkbox">
-          Participer à un atelier en ligne
-        </label>
+        <label class="checkbox"><input id="volontaire" type="checkbox">Être volontaire pour un atelier</label>
+        <label class="checkbox"><input id="atelierLocal" type="checkbox">Organiser un atelier local</label>
+        <label class="checkbox"><input id="atelierLigne" type="checkbox">Participer à un atelier en ligne</label>
 
         <label class="checkbox">
           <input id="allowContact" type="checkbox" checked>
-          J'accepte d'être contacté·e plus tard par e-mail
+          J'accepte d'être contacté·e par e-mail via Démosphère
         </label>
 
         <div class="actions">
           <button class="button" type="submit">Envoyer mon inscription</button>
-          <button
-            class="button secondary"
-            data-close="registerModal"
-            type="button"
-          >
-            Annuler
-          </button>
+          <button class="button secondary" data-close="registerModal" type="button">Annuler</button>
         </div>
 
         <p class="message" id="registerMessage"></p>
@@ -555,22 +464,18 @@
   <section id="loginModal" class="modal hidden">
     <div class="modal-box">
       <button class="close" data-close="loginModal" type="button">×</button>
+
       <h2>Se connecter</h2>
 
       <form id="loginForm">
         <div class="field">
           <label for="loginEmail">Adresse e-mail *</label>
-          <input id="loginEmail" required type="email" autocomplete="email">
+          <input id="loginEmail" required type="email">
         </div>
 
         <div class="field">
           <label for="loginPassword">Mot de passe *</label>
-          <input
-            id="loginPassword"
-            required
-            type="password"
-            autocomplete="current-password"
-          >
+          <input id="loginPassword" required type="password">
         </div>
 
         <div class="actions">
@@ -589,11 +494,46 @@
     </div>
   </section>
 
+  <section id="contactModal" class="modal hidden">
+    <div class="modal-box">
+      <button class="close" data-close="contactModal" type="button">×</button>
+
+      <h2 id="contactTitle">Contacter un membre</h2>
+
+      <form id="contactForm">
+        <div class="field">
+          <label for="contactMessage">Votre message *</label>
+
+          <textarea
+            id="contactMessage"
+            required
+            minlength="1"
+            maxlength="5000"
+            rows="7"
+            placeholder="Écrivez votre message ici…"
+          ></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="button" id="sendContactButton" type="submit">
+            Envoyer le message
+          </button>
+
+          <button class="button secondary" data-close="contactModal" type="button">
+            Annuler
+          </button>
+        </div>
+
+        <p class="message" id="contactMessageStatus"></p>
+      </form>
+    </div>
+  </section>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
-    const SUPABASE_URL = "https://lkaxycyswzkmqxqwkfpc.supabase.co";
+     const SUPABASE_URL = "https://lkaxycyswzkmqxqwkfpc.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
 
     const REDIRECT_URL =
@@ -619,21 +559,31 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
     const registerModal = document.getElementById("registerModal");
     const loginModal = document.getElementById("loginModal");
     const profileModal = document.getElementById("profileModal");
+    const contactModal = document.getElementById("contactModal");
 
     const postalCodeInput = document.getElementById("postalCode");
     const communeSelect = document.getElementById("communeSelect");
     const registerForm = document.getElementById("registerForm");
     const loginForm = document.getElementById("loginForm");
+    const contactForm = document.getElementById("contactForm");
+
     const registerMessage = document.getElementById("registerMessage");
     const loginMessage = document.getElementById("loginMessage");
+    const contactMessageStatus = document.getElementById("contactMessageStatus");
+
     const searchInput = document.getElementById("searchInput");
     const profileContent = document.getElementById("profileContent");
     const approvedCount = document.getElementById("approvedCount");
+
+    const contactTitle = document.getElementById("contactTitle");
+    const contactMessageInput = document.getElementById("contactMessage");
+    const sendContactButton = document.getElementById("sendContactButton");
 
     let profiles = [];
     let communesById = new Map();
     let currentUser = null;
     let currentUserProfile = null;
+    let selectedRecipientProfile = null;
 
     const activities = [
       { key: "action", emoji: "✊", text: "Participer à une action" },
@@ -697,7 +647,6 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
         .order("name", { ascending: true });
 
       if (error) {
-        console.error("Erreur de recherche des communes :", error);
         resetCommuneSelect("Impossible de charger les communes");
         return;
       }
@@ -708,6 +657,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       }
 
       communeSelect.disabled = false;
+
       communeSelect.innerHTML = `
         <option value="">Choisis ta commune</option>
         ${data.map((commune) => `
@@ -723,30 +673,22 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
     }
 
     async function loadCurrentUser() {
-      const { data, error } = await supabaseClient.auth.getUser();
-
-      if (error) {
-        console.error("Erreur de vérification de session :", error);
-        return;
-      }
+      const { data } = await supabaseClient.auth.getUser();
 
       currentUser = data.user || null;
       currentUserProfile = null;
 
-      if (!currentUser) return;
+      if (!currentUser) {
+        return;
+      }
 
-      const { data: profile, error: profileError } = await supabaseClient
+      const { data: profile } = await supabaseClient
         .from("profiles")
         .select("id, status")
         .eq("id", currentUser.id)
         .maybeSingle();
 
-      if (profileError) {
-        console.error("Erreur de chargement de mon profil :", profileError);
-        return;
-      }
-
-      currentUserProfile = profile;
+      currentUserProfile = profile || null;
     }
 
     async function loadProfiles() {
@@ -772,13 +714,13 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
         .eq("status", "approved");
 
       if (error) {
-        console.error("Erreur de chargement des profils :", error);
         approvedCount.textContent =
           "Participants approuvés : indisponible";
         return;
       }
 
       profiles = data || [];
+
       approvedCount.textContent =
         `Participants approuvés : ${profiles.length}`;
 
@@ -792,15 +734,10 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
         return;
       }
 
-      const { data: communes, error: communesError } = await supabaseClient
+      const { data: communes } = await supabaseClient
         .from("communes")
         .select("id, name, postal_code, latitude, longitude")
         .in("id", communeIds);
-
-      if (communesError) {
-        console.error("Erreur de chargement des coordonnées :", communesError);
-        return;
-      }
 
       communesById = new Map(
         (communes || []).map((commune) => [
@@ -828,7 +765,9 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       profiles.forEach((profile) => {
         const commune = communesById.get(String(profile.commune_id));
 
-        if (!commune) return;
+        if (!commune) {
+          return;
+        }
 
         const matchesFilters = filters.every(
           (filter) => profile[filter] === true
@@ -838,12 +777,17 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
           commune.name.toLocaleLowerCase("fr-BE").includes(query) ||
           String(commune.postal_code).includes(query);
 
-        if (!matchesFilters || !matchesSearch) return;
+        if (!matchesFilters || !matchesSearch) {
+          return;
+        }
 
         const communeId = String(commune.id);
 
         if (!groups.has(communeId)) {
-          groups.set(communeId, { commune, profiles: [] });
+          groups.set(communeId, {
+            commune,
+            profiles: []
+          });
         }
 
         groups.get(communeId).profiles.push(profile);
@@ -918,7 +862,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
           `).join("")
         : "<p>Aucune disponibilité renseignée.</p>";
 
-      let contactText;
+      let contactText = "";
       let contactDisabled = true;
       let isOwnProfile = false;
 
@@ -939,13 +883,14 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       } else {
         contactDisabled = false;
         contactText =
-          "La fonction de contact par e-mail sera ajoutée prochainement.";
+          "Votre message sera envoyé par e-mail sans afficher les adresses.";
       }
 
       profileContent.innerHTML = `
         <h2>${escapeHtml(profile.display_name)}</h2>
         <div class="profile-type">${escapeHtml(type)}</div>
         <div class="profile-location">${escapeHtml(location)}</div>
+
         <h3>Disponibilités</h3>
         ${activitiesHtml}
 
@@ -963,6 +908,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
                   Contactez-moi
                 </button>
               </div>
+
               <p class="contact-note">${escapeHtml(contactText)}</p>
             `
         }
@@ -972,9 +918,20 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
 
       if (contactButton && !contactDisabled) {
         contactButton.addEventListener("click", () => {
-          alert(
-            "La fonction de contact par e-mail sera ajoutée dans une prochaine étape."
-          );
+          selectedRecipientProfile = profile;
+
+          contactTitle.textContent =
+            `Écrire à ${profile.display_name}`;
+
+          contactMessageInput.value = "";
+
+          showMessage(contactMessageStatus, "", "");
+
+          openModal("contactModal");
+
+          setTimeout(() => {
+            contactMessageInput.focus();
+          }, 100);
         });
       }
 
@@ -983,13 +940,18 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
 
     document.addEventListener("click", (event) => {
       const profileButton = event.target.closest("[data-profile-id]");
-      if (!profileButton) return;
+
+      if (!profileButton) {
+        return;
+      }
 
       const profile = profiles.find(
         (item) => String(item.id) === profileButton.dataset.profileId
       );
 
-      if (profile) showProfile(profile);
+      if (profile) {
+        showProfile(profile);
+      }
     });
 
     document.getElementById("registerButton").addEventListener("click", () => {
@@ -1017,7 +979,12 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       });
     });
 
-    [registerModal, loginModal, profileModal].forEach((modal) => {
+    [
+      registerModal,
+      loginModal,
+      profileModal,
+      contactModal
+    ].forEach((modal) => {
       modal.addEventListener("click", (event) => {
         if (event.target === modal) {
           modal.classList.add("hidden");
@@ -1055,8 +1022,10 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       const { error } = await supabaseClient.auth.signUp({
         email: document.getElementById("email").value.trim(),
         password: document.getElementById("password").value,
+
         options: {
           emailRedirectTo: REDIRECT_URL,
+
           data: {
             display_name: document.getElementById("displayName").value.trim(),
             is_collective: checked("isCollective"),
@@ -1105,9 +1074,101 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       }
 
       await loadCurrentUser();
+
       showMessage(loginMessage, "Connexion réussie.", "var(--success)");
 
-      setTimeout(() => closeModal("loginModal"), 700);
+      setTimeout(() => {
+        closeModal("loginModal");
+      }, 700);
+    });
+
+    contactForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (!selectedRecipientProfile) {
+        showMessage(
+          contactMessageStatus,
+          "Choisissez d'abord un destinataire.",
+          "var(--danger)"
+        );
+        return;
+      }
+
+      const messageText = contactMessageInput.value.trim();
+
+      if (!messageText || messageText.length > 5000) {
+        showMessage(
+          contactMessageStatus,
+          "Le message doit contenir entre 1 et 5000 caractères.",
+          "var(--danger)"
+        );
+        return;
+      }
+
+      sendContactButton.disabled = true;
+
+      showMessage(
+        contactMessageStatus,
+        "Envoi du message…",
+        "var(--blue)"
+      );
+
+      try {
+        const { data, error } = await supabaseClient.functions.invoke(
+          "contact-member",
+          {
+            body: {
+              recipientProfileId: selectedRecipientProfile.id,
+              message: messageText
+            }
+          }
+        );
+
+        if (error) {
+          console.error("Erreur fonction contact :", error);
+
+          showMessage(
+            contactMessageStatus,
+            "L'envoi a échoué. Vérifiez votre connexion et réessayez.",
+            "var(--danger)"
+          );
+
+          return;
+        }
+
+        if (data?.error) {
+          showMessage(
+            contactMessageStatus,
+            data.error,
+            "var(--danger)"
+          );
+
+          return;
+        }
+
+        showMessage(
+          contactMessageStatus,
+          "Message envoyé.",
+          "var(--success)"
+        );
+
+        contactForm.reset();
+
+        setTimeout(() => {
+          closeModal("contactModal");
+          closeModal("profileModal");
+        }, 1200);
+      } catch (error) {
+        console.error("Erreur inattendue :", error);
+
+        showMessage(
+          contactMessageStatus,
+          "Impossible d'envoyer le message pour le moment.",
+          "var(--danger)"
+        );
+      } finally {
+        sendContactButton.disabled = false;
+      }
     });
 
     supabaseClient.auth.onAuthStateChange(async () => {
