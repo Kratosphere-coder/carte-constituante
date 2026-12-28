@@ -111,6 +111,15 @@
       font-size: 15px;
     }
 
+    #approvedCount {
+      margin: 0 0 15px;
+      padding: 10px;
+      border-radius: 5px;
+      background: #eaf1f8;
+      color: var(--blue);
+      font-weight: bold;
+    }
+
     .search {
       width: 100%;
       padding: 11px;
@@ -333,14 +342,6 @@
         height: 500px;
       }
     }
-   #approvedCount {
-  margin: 0 0 15px;
-  padding: 10px;
-  border-radius: 5px;
-  background: #eaf1f8;
-  color: var(--blue);
-  font-weight: bold;
-}
   </style>
 </head>
 
@@ -358,9 +359,10 @@
   <main class="page">
     <aside>
       <h2>Rechercher des participants</h2>
+
       <p id="approvedCount" aria-live="polite">
-  Participants approuvés : …
-</p>
+        Participants approuvés : …
+      </p>
 
       <input
         class="search"
@@ -587,8 +589,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
-     const SUPABASE_URL = "https://lkaxycyswzkmqxqwkfpc.supabase.co";
+    const SUPABASE_URL = "https://lkaxycyswzkmqxqwkfpc.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
+
     const REDIRECT_URL =
       "https://kratosphere-coder.github.io/carte-constituante/";
 
@@ -621,6 +624,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
     const loginMessage = document.getElementById("loginMessage");
     const searchInput = document.getElementById("searchInput");
     const profileContent = document.getElementById("profileContent");
+    const approvedCount = document.getElementById("approvedCount");
 
     let profiles = [];
     let communesById = new Map();
@@ -628,46 +632,14 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
     let currentUserProfile = null;
 
     const activities = [
-      {
-        key: "action",
-        emoji: "✊",
-        text: "Participer à une action"
-      },
-      {
-        key: "rencontre",
-        emoji: "🤝",
-        text: "Rencontrer des citoyens"
-      },
-      {
-        key: "groupe",
-        emoji: "👥",
-        text: "Développer un groupe"
-      },
-      {
-        key: "lieu",
-        emoji: "🏠",
-        text: "Proposer un lieu de réunion"
-      },
-      {
-        key: "savoir",
-        emoji: "🛠️",
-        text: "Partager mes savoir-faire"
-      },
-      {
-        key: "volontaire",
-        emoji: "🙋",
-        text: "Être volontaire pour un atelier"
-      },
-      {
-        key: "atelier_local",
-        emoji: "🏛️",
-        text: "Organiser un atelier local"
-      },
-      {
-        key: "atelier_ligne",
-        emoji: "💻",
-        text: "Participer à un atelier en ligne"
-      }
+      { key: "action", emoji: "✊", text: "Participer à une action" },
+      { key: "rencontre", emoji: "🤝", text: "Rencontrer des citoyens" },
+      { key: "groupe", emoji: "👥", text: "Développer un groupe" },
+      { key: "lieu", emoji: "🏠", text: "Proposer un lieu de réunion" },
+      { key: "savoir", emoji: "🛠️", text: "Partager mes savoir-faire" },
+      { key: "volontaire", emoji: "🙋", text: "Être volontaire pour un atelier" },
+      { key: "atelier_local", emoji: "🏛️", text: "Organiser un atelier local" },
+      { key: "atelier_ligne", emoji: "💻", text: "Participer à un atelier en ligne" }
     ];
 
     function message(element, text, color) {
@@ -800,10 +772,17 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
 
       if (error) {
         console.error("Erreur de chargement des profils :", error);
+
+        approvedCount.textContent =
+          "Participants approuvés : indisponible";
+
         return;
       }
 
       profiles = data || [];
+
+      approvedCount.textContent =
+        `Participants approuvés : ${profiles.length}`;
 
       const communeIds = [
         ...new Set(profiles.map((profile) => profile.commune_id))
@@ -966,7 +945,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
       } else {
         contactDisabled = false;
         contactText =
-          "La fonction d'envoi de contact par e-mail sera ajoutée prochainement.";
+          "La fonction de contact par e-mail sera ajoutée prochainement.";
       }
 
       profileContent.innerHTML = `
@@ -1075,7 +1054,6 @@ const SUPABASE_ANON_KEY = "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
     });
 
     postalCodeInput.addEventListener("input", findCommunesByPostalCode);
-
     searchInput.addEventListener("input", renderMarkers);
 
     document.querySelectorAll("[data-filter]").forEach((filter) => {
