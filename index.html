@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
@@ -83,6 +82,46 @@
     .button:disabled {
       cursor: not-allowed;
       opacity: 0.65;
+    }
+
+    .profile-menu {
+      position: relative;
+    }
+
+    .profile-dropdown {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      z-index: 6000;
+      display: none;
+      min-width: 190px;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: white;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    .profile-menu:hover .profile-dropdown,
+    .profile-menu:focus-within .profile-dropdown {
+      display: block;
+    }
+
+    .profile-dropdown button {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      border: 0;
+      border-radius: 4px;
+      background: white;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .profile-dropdown button:hover,
+    .profile-dropdown button:focus {
+      background: #eaf1f8;
     }
 
     .page {
@@ -360,6 +399,24 @@
     <nav>
       <button class="button" id="mapButton" type="button">La carte</button>
       <button class="button" id="registerButton" type="button">S'inscrire</button>
+
+      <div class="profile-menu hidden" id="profileMenu">
+        <button
+          class="button"
+          id="profileMenuButton"
+          type="button"
+          aria-haspopup="true"
+          aria-expanded="false"
+        >
+          Profil
+        </button>
+
+        <div class="profile-dropdown">
+          <button id="editProfileButton" type="button">Modifier ma fiche</button>
+          <button id="logoutButton" type="button">Déconnexion</button>
+        </div>
+      </div>
+
       <button class="button" id="loginButton" type="button">Se connecter</button>
     </nav>
   </header>
@@ -623,6 +680,10 @@
     const contactMessageInput = document.getElementById("contactMessage");
     const sendContactButton = document.getElementById("sendContactButton");
 
+    const loginButton = document.getElementById("loginButton");
+    const profileMenu = document.getElementById("profileMenu");
+    const profileMenuButton = document.getElementById("profileMenuButton");
+
     let profiles = [];
     let communesById = new Map();
     let currentUser = null;
@@ -725,29 +786,39 @@
       }
     }
 
+    function updateAuthInterface() {
+      const isLoggedIn = Boolean(currentUser);
+
+      loginButton.classList.toggle("hidden", isLoggedIn);
+      profileMenu.classList.toggle("hidden", !isLoggedIn);
+
+      profileMenuButton.setAttribute("aria-expanded", "false");
+    }
+
     async function loadCurrentUser() {
       const { data, error } = await supabaseClient.auth.getUser();
 
       if (error) {
         currentUser = null;
         currentUserProfile = null;
+        updateAuthInterface();
         return;
       }
 
       currentUser = data.user || null;
       currentUserProfile = null;
 
-      if (!currentUser) {
-        return;
+      if (currentUser) {
+        const { data: profile } = await supabaseClient
+          .from("profiles")
+          .select("id, status")
+          .eq("id", currentUser.id)
+          .maybeSingle();
+
+        currentUserProfile = profile || null;
       }
 
-      const { data: profile } = await supabaseClient
-        .from("profiles")
-        .select("id, status")
-        .eq("id", currentUser.id)
-        .maybeSingle();
-
-      currentUserProfile = profile || null;
+      updateAuthInterface();
     }
 
     async function loadProfiles() {
@@ -1018,9 +1089,47 @@
       openModal("registerModal");
     });
 
-    document.getElementById("loginButton").addEventListener("click", () => {
+    loginButton.addEventListener("click", () => {
       showMessage(loginMessage, "", "");
       openModal("loginModal");
+    });
+
+    profileMenuButton.addEventListener("click", () => {
+      const isExpanded =
+        profileMenuButton.getAttribute("aria-expanded") === "true";
+
+      profileMenuButton.setAttribute("aria-expanded", String(!isExpanded));
+    });
+
+    document.getElementById("editProfileButton").addEventListener("click", () => {
+      if (!currentUser) {
+        return;
+      }
+
+      const ownProfile = profiles.find(
+        (profile) => String(profile.id) === String(currentUser.id)
+      );
+
+      if (ownProfile) {
+        showProfile(ownProfile);
+      } else {
+        alert("Votre fiche n'est pas disponible dans la carte pour le moment.");
+      }
+
+      profileMenuButton.setAttribute("aria-expanded", "false");
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      const { error } = await supabaseClient.auth.signOut();
+
+      if (error) {
+        alert("La déconnexion a échoué. Veuillez réessayer.");
+        return;
+      }
+
+      currentUser = null;
+      currentUserProfile = null;
+      updateAuthInterface();
     });
 
     document.getElementById("mapButton").addEventListener("click", () => {
