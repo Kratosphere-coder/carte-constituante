@@ -1350,13 +1350,17 @@
         .eq("id", currentUser.id);
 
       if (error) {
-        console.error("Erreur de mise à jour du profil :", error);
+  console.error("Erreur de mise à jour du profil :", error);
 
-        showMessage(
-          editProfileMessage,
-          "La modification a échoué. Vérifie les règles RLS et réessaie.",
-          "var(--danger)"
-        );
+  showMessage(
+    editProfileMessage,
+    `Erreur Supabase : ${error.message}`,
+    "var(--danger)"
+  );
+
+  saveProfileButton.disabled = false;
+  return;
+}
 
         saveProfileButton.disabled = false;
         return;
